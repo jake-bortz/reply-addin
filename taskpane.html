@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RE.PLY</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@600;700;800&display=swap');
+
+:root {
+  --bg: #0c0c12;
+  --surface: #13131c;
+  --surface2: #1a1a26;
+  --border: #252535;
+  --accent: #4f6ef7;
+  --accent2: #7c3aed;
+  --green: #10b981;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --text: #e2e2ee;
+  --muted: #6a6a82;
+  --dim: #32324a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── HEADER ── */
+.header {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+.logo span { color: var(--accent); }
+.header-mode {
+  margin-left: auto;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  border-radius: 2px;
+}
+
+/* ── TAB BAR ── */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.tab {
+  flex: 1;
+  padding: 9px 4px;
+  text-align: center;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── SCROLLABLE BODY ── */
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ── EMAIL PREVIEW CARD ── */
+.email-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 12px;
+  position: relative;
+}
+.email-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.email-card-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  flex-shrink: 0;
+}
+.email-card-dot.loaded { background: var(--green); }
+.email-sender {
+  font-family: 'Syne', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.email-subject {
+  font-size: 11px;
+  color: #9090aa;
+  line-height: 1.4;
+  margin-bottom: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.email-preview {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.email-status {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+.email-status.ok { color: var(--green); }
+
+/* ── SECTION LABEL ── */
+.label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+/* ── TONE PILLS ── */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.pill {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.12s;
+  background: transparent;
+  font-family: 'DM Mono', monospace;
+}
+.pill:hover { border-color: var(--dim); color: var(--text); }
+.pill.on { background: rgba(79,110,247,0.14); color: var(--accent); border-color: rgba(79,110,247,0.4); }
+
+/* ── SELECT / TEXTAREA ── */
+select, textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--text);
+  outline: none;
+  transition: border 0.15s;
+}
+select:focus, textarea:focus { border-color: var(--accent); }
+select { cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236a6a82'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
+}
+select option { background: #1a1a26; }
+textarea { resize: none; line-height: 1.6; }
+
+/* ── GENERATE BUTTON ── */
+.gen-btn {
+  width: 100%;
+  padding: 11px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  border-radius: 5px;
+  color: white;
+  font-family: 'Syne', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.gen-btn:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(79,110,247,0.45); transform: translateY(-1px); }
+.gen-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* ── ANALYSIS CHIPS ── */
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip {
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.chip.tone { background: rgba(124,58,237,0.15); color: #a78bfa; border: 1px solid rgba(124,58,237,0.3); }
+.chip.intent { background: rgba(79,110,247,0.12); color: var(--accent); border: 1px solid rgba(79,110,247,0.25); }
+.chip.urgency { background: rgba(245,158,11,0.12); color: var(--amber); border: 1px solid rgba(245,158,11,0.25); }
+.chip.urgency.hi { background: rgba(239,68,68,0.12); color: #f87171; border-color: rgba(239,68,68,0.3); }
+
+/* ── STRATEGY BOX ── */
+.strategy {
+  background: rgba(79,110,247,0.06);
+  border: 1px solid rgba(79,110,247,0.18);
+  border-radius: 5px;
+  padding: 10px 12px;
+}
+.strategy-title { font-size: 8px; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; margin-bottom: 6px; }
+.strategy-text { font-size: 10px; color: #8888aa; line-height: 1.6; }
+
+/* ── REPLY OUTPUT ── */
+.output-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 12px;
+  font-size: 11px;
+  line-height: 1.75;
+  color: #c0c0d8;
+  white-space: pre-wrap;
+  min-height: 120px;
+  position: relative;
+}
+.output-box.empty {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-style: italic; font-size: 11px;
+}
+
+/* ── ACTION BUTTONS ── */
+.action-row { display: flex; gap: 6px; }
+.act-btn {
+  flex: 1;
+  padding: 8px 4px;
+  border-radius: 4px;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  transition: all 0.15s;
+  text-align: center;
+}
+.act-btn:hover { background: var(--surface2); color: var(--text); }
+.act-btn.green { background: rgba(16,185,129,0.1); color: var(--green); border-color: rgba(16,185,129,0.3); }
+.act-btn.green:hover { background: rgba(16,185,129,0.2); }
+.act-btn.blue { background: rgba(79,110,247,0.1); color: var(--accent); border-color: rgba(79,110,247,0.3); }
+.act-btn.blue:hover { background: rgba(79,110,247,0.2); }
+
+/* ── SHIMMER ── */
+.shimmer {
+  background: linear-gradient(90deg, var(--surface2) 25%, var(--dim) 50%, var(--surface2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 3px;
+  height: 11px;
+  margin-bottom: 7px;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ── TASK SECTION ── */
+.task-input-row { display: flex; gap: 6px; margin-bottom: 8px; }
+.task-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 7px 10px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--text);
+  outline: none;
+}
+.task-input:focus { border-color: var(--accent); }
+.task-input::placeholder { color: var(--muted); }
+.task-add-btn {
+  background: var(--accent);
+  border: none;
+  border-radius: 4px;
+  padding: 7px 12px;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.task-item:hover { border-color: var(--accent); }
+.task-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-top: 4px; flex-shrink: 0; }
+.task-dot.done { background: var(--green); }
+.task-text-wrap { flex: 1; }
+.task-text { font-size: 11px; color: var(--text); line-height: 1.4; }
+.task-hint { font-size: 9px; color: var(--accent); letter-spacing: 1px; margin-top: 3px; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: 14px; right: 14px;
+  background: var(--green);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  transform: translateY(50px);
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 999;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ── ERROR ── */
+.error { color: #f87171; font-size: 10px; line-height: 1.5; }
+
+/* ── TYPING CURSOR ── */
+.cursor {
+  display: inline-block; width: 2px; height: 13px;
+  background: var(--accent);
+  animation: blink 0.65s infinite; vertical-align: middle; margin-left: 1px;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">RE<span>.</span>PLY</div>
+  <div class="header-mode" id="headerMode">Reading</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('reply')">⚡ Smart Reply</div>
+  <div class="tab" onclick="switchTab('tasks')">◈ Task Queue</div>
+</div>
+
+<!-- ═══════════════ REPLY TAB ═══════════════ -->
+<div class="body" id="tabReply">
+
+  <!-- Email preview loaded from Outlook -->
+  <div>
+    <div class="label">Current Email</div>
+    <div class="email-card">
+      <div class="email-card-header">
+        <div class="email-card-dot" id="emailDot"></div>
+        <div class="email-sender" id="emailSender">Loading...</div>
+      </div>
+      <div class="email-subject" id="emailSubject">Fetching email details...</div>
+      <div class="email-preview" id="emailPreview"></div>
+      <div class="email-status" id="emailStatus">⏳ Connecting to Outlook...</div>
+    </div>
+  </div>
+
+  <!-- Context -->
+  <div>
+    <div class="label">Extra Context (optional)</div>
+    <textarea id="extraContext" rows="2" placeholder="E.g. this is a follow-up to MTA proposal, they are the decision-maker..."></textarea>
+  </div>
+
+  <!-- Tone -->
+  <div>
+    <div class="label">Reply Tone</div>
+    <div class="pills">
+      <button class="pill on" onclick="setPill(this,'warm-professional')">Warm Pro</button>
+      <button class="pill" onclick="setPill(this,'direct')">Direct</button>
+      <button class="pill" onclick="setPill(this,'consultative')">Consultative</button>
+      <button class="pill" onclick="setPill(this,'concise')">Concise</button>
+      <button class="pill" onclick="setPill(this,'assertive')">Assertive</button>
+    </div>
+  </div>
+
+  <!-- Goal -->
+  <div>
+    <div class="label">Reply Goal</div>
+    <select id="replyGoal">
+      <option>Get a meeting / call scheduled</option>
+      <option>Move project forward</option>
+      <option>Get a decision / approval</option>
+      <option>Build rapport / relationship</option>
+      <option>Respond to info request</option>
+      <option>Follow up on proposal</option>
+      <option>Negotiate / handle objection</option>
+      <option>Close the loop / confirm next steps</option>
+    </select>
+  </div>
+
+  <button class="gen-btn" id="genBtn" onclick="generateReply()">⚡ Generate Reply</button>
+
+  <!-- Analysis chips (hidden until generated) -->
+  <div id="analysisSection" style="display:none;">
+    <div class="label">AI Analysis</div>
+    <div class="chips" id="analysisChips"></div>
+  </div>
+
+  <!-- Strategy box -->
+  <div id="strategySection" style="display:none;" class="strategy">
+    <div class="strategy-title">⚡ Reply Strategy</div>
+    <div class="strategy-text" id="strategyText"></div>
+  </div>
+
+  <!-- Output -->
+  <div>
+    <div class="label">Drafted Reply</div>
+    <div class="output-box empty" id="replyOutput">Generate a reply above...</div>
+  </div>
+
+  <!-- Actions -->
+  <div class="action-row" id="replyActions" style="display:none;">
+    <button class="act-btn green" onclick="insertReply()">↩ Insert Reply</button>
+    <button class="act-btn blue" onclick="copyOutput('reply')">⎘ Copy</button>
+    <button class="act-btn" onclick="generateReply()">↺ Redo</button>
+  </div>
+
+</div>
+
+<!-- ═══════════════ TASKS TAB ═══════════════ -->
+<div class="body" id="tabTasks" style="display:none;">
+
+  <div>
+    <div class="label">Add To-Do / Action Item</div>
+    <div class="task-input-row">
+      <input class="task-input" id="newTaskInput" placeholder="Follow up with Mark Choi re: MTA..." onkeydown="if(event.key==='Enter')addTask()">
+      <button class="task-add-btn" onclick="addTask()">+</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="label">Queue</div>
+    <div id="taskList"></div>
+  </div>
+
+  <div style="border-top: 1px solid var(--border); padding-top: 10px;">
+    <div class="label">Generate Email From Task</div>
+
+    <div style="margin-bottom:8px;">
+      <div class="label" style="margin-bottom:4px;">Selected Task</div>
+      <div style="font-size:11px; color:#9090aa; font-style:italic;" id="selectedTaskDisplay">Click a task above to load it</div>
+    </div>
+
+    <div style="margin-bottom:8px;">
+      <div class="label">Action Type</div>
+      <div class="pills">
+        <button class="pill on" onclick="setActionPill(this,'email')">Email</button>
+        <button class="pill" onclick="setActionPill(this,'followup')">Follow-Up</button>
+        <button class="pill" onclick="setActionPill(this,'intro')">Intro</button>
+        <button class="pill" onclick="setActionPill(this,'plan')">Action Plan</button>
+      </div>
+    </div>
+
+    <div style="margin-bottom:8px;">
+      <div class="label">Additional Context</div>
+      <textarea id="taskContext" rows="2" placeholder="Background, relationship, desired outcome..."></textarea>
+    </div>
+
+    <button class="gen-btn" id="genTaskBtn" onclick="generateTaskEmail()">⚡ Draft Email</button>
+
+    <div style="margin-top:10px;">
+      <div class="label">Output</div>
+      <div class="output-box empty" id="taskOutput">Select a task and generate...</div>
+    </div>
+
+    <div class="action-row" id="taskActions" style="display:none; margin-top:6px;">
+      <button class="act-btn green" onclick="insertTaskOutput()">↩ Insert</button>
+      <button class="act-btn blue" onclick="copyOutput('task')">⎘ Copy</button>
+      <button class="act-btn" onclick="generateTaskEmail()">↺ Redo</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓ Done</div>
+
+<script>
+// ─── STATE ───────────────────────────────────
+let selectedTone = 'warm-professional';
+let selectedActionType = 'email';
+let selectedTaskText = '';
+let replyText = '';
+let taskOutputText = '';
+let emailData = { sender: '', senderEmail: '', subject: '', body: '' };
+let isCompose = false;
+
+const tasks = [
+  { id: 1, text: 'Follow up with Mark Choi re: MTA Westchester proposal', done: false },
+  { id: 2, text: 'Schedule demo call with STV infrastructure team', done: false },
+  { id: 3, text: 'Send Propel NY Demo Day recap to attendees', done: true },
+];
+
+// ─── OFFICE JS INIT ──────────────────────────
+Office.onReady(function(info) {
+  if (info.host === Office.HostType.Outlook) {
+    const item = Office.context.mailbox.item;
+    isCompose = item.itemType === Office.MailboxEnums.ItemType.Message &&
+                typeof item.to !== 'undefined' && typeof item.body !== 'undefined' &&
+                typeof item.subject !== 'undefined' && typeof item.body.getAsync !== 'undefined' &&
+                !item.itemId; // compose has no itemId initially
+
+    // Detect read vs compose more reliably
+    isCompose = (item.itemType === Office.MailboxEnums.ItemType.Message && !item.dateTimeCreated);
+    document.getElementById('headerMode').textContent = isCompose ? 'Composing' : 'Reading';
+
+    if (!isCompose) {
+      // READ MODE: pull sender, subject, body
+      const sender = item.from;
+      emailData.sender = sender ? (sender.displayName || sender.emailAddress) : 'Unknown';
+      emailData.senderEmail = sender ? sender.emailAddress : '';
+      emailData.subject = item.subject || '(no subject)';
+
+      document.getElementById('emailSender').textContent = emailData.sender;
+      document.getElementById('emailSubject').textContent = emailData.subject;
+
+      item.body.getAsync(Office.CoercionType.Text, function(result) {
+        if (result.status === Office.AsyncResultStatus.Succeeded) {
+          emailData.body = result.value || '';
+          const preview = emailData.body.replace(/\s+/g, ' ').trim().slice(0, 200);
+          document.getElementById('emailPreview').textContent = preview + (emailData.body.length > 200 ? '...' : '');
+          document.getElementById('emailDot').classList.add('loaded');
+          document.getElementById('emailStatus').textContent = '✓ Email loaded';
+          document.getElementById('emailStatus').classList.add('ok');
+        } else {
+          document.getElementById('emailStatus').textContent = '⚠ Could not load body';
+        }
+      });
+    } else {
+      // COMPOSE MODE
+      document.getElementById('emailSender').textContent = 'New Email';
+      document.getElementById('emailSubject').textContent = 'Composing a new message';
+      document.getElementById('emailPreview').textContent = 'Use the Task Queue to generate an email from a to-do.';
+      document.getElementById('emailDot').classList.add('loaded');
+      document.getElementById('emailStatus').textContent = '✓ Compose mode active';
+      document.getElementById('emailStatus').classList.add('ok');
+    }
+  } else {
+    // Non-Outlook preview mode — use demo data
+    emailData = {
+      sender: 'Mark Choi',
+      senderEmail: 'mark.choi@stv.com',
+      subject: 'RE: MTA Westchester Yard Flood Resilience — Exodigo Proposal Review',
+      body: `Hi Jake,\n\nThanks for sending over the proposal. The team has had a chance to review the technical approach and we're generally impressed with the subsurface mapping methodology.\n\nA couple of questions before we move to the next stage:\n1. Can you clarify the pricing breakdown for Site B? The numbers don't quite align with what we discussed on the call.\n2. What's your mobilization timeline if we were to fast-track this?\n\nAlso — are you available for a brief call this week to walk through the technical specs? Happy to loop in our PM.\n\nBest,\nMark`
+    };
+    document.getElementById('emailSender').textContent = emailData.sender + ' <' + emailData.senderEmail + '>';
+    document.getElementById('emailSubject').textContent = emailData.subject;
+    document.getElementById('emailPreview').textContent = emailData.body.slice(0, 200) + '...';
+    document.getElementById('emailDot').classList.add('loaded');
+    document.getElementById('emailStatus').textContent = '✓ Demo mode — load in Outlook for live data';
+    document.getElementById('emailStatus').classList.add('ok');
+  }
+
+  renderTasks();
+});
+
+// ─── TAB SWITCHING ───────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tabReply').style.display = tab === 'reply' ? 'flex' : 'none';
+  document.getElementById('tabTasks').style.display = tab === 'tasks' ? 'flex' : 'none';
+}
+
+// ─── PILL SELECTORS ──────────────────────────
+function setPill(btn, val) {
+  btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('on'));
+  btn.classList.add('on');
+  selectedTone = val;
+}
+function setActionPill(btn, val) {
+  btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('on'));
+  btn.classList.add('on');
+  selectedActionType = val;
+}
+
+// ─── TASK MANAGEMENT ─────────────────────────
+function renderTasks() {
+  const list = document.getElementById('taskList');
+  if (!tasks.length) { list.innerHTML = '<div style="color:var(--muted);font-size:10px;">No tasks yet.</div>'; return; }
+  list.innerHTML = tasks.map(t => `
+    <div class="task-item" onclick="selectTask(${t.id})">
+      <div class="task-dot ${t.done ? 'done' : ''}"></div>
+      <div class="task-text-wrap">
+        <div class="task-text">${t.text}</div>
+        <div class="task-hint">${t.done ? '✓ Done' : '→ Click to draft email'}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addTask() {
+  const inp = document.getElementById('newTaskInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  tasks.unshift({ id: Date.now(), text, done: false });
+  inp.value = '';
+  renderTasks();
+}
+
+function selectTask(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  selectedTaskText = t.text;
+  document.getElementById('selectedTaskDisplay').textContent = t.text;
+  document.getElementById('selectedTaskDisplay').style.color = 'var(--text)';
+}
+
+// ─── GENERATE REPLY ──────────────────────────
+async function generateReply() {
+  if (!emailData.body && !emailData.subject) {
+    showToast('No email loaded yet'); return;
+  }
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true; btn.textContent = '⚡ Analyzing...';
+
+  const outputEl = document.getElementById('replyOutput');
+  outputEl.className = 'output-box';
+  outputEl.innerHTML = shimmerHTML();
+  document.getElementById('analysisSection').style.display = 'none';
+  document.getElementById('strategySection').style.display = 'none';
+  document.getElementById('replyActions').style.display = 'none';
+
+  const context = document.getElementById('extraContext').value;
+  const goal = document.getElementById('replyGoal').value;
+
+  const system = `You are an expert email strategist for sales professionals. Analyze the incoming email and craft a reply that maximizes favorable response.
+
+Reply ONLY with a JSON object:
+{
+  "tone": "one word sender tone",
+  "intent": "brief sender intent phrase",
+  "urgency": "low|medium|high",
+  "strategy": "2-3 sentences on why your reply approach will work",
+  "reply": "the full email reply body only, no subject line"
+}
+
+Reply guidelines:
+- Tone: ${selectedTone}
+- Goal: ${goal}
+- Reference specific details from their email
+- Keep it concise and human — not templated
+- End with a clear low-friction call to action
+- Never open with "I hope this email finds you well"`;
+
+  const user = `Sender: ${emailData.sender} <${emailData.senderEmail}>
+Subject: ${emailData.subject}
+Context: ${context || 'none'}
+
+Email:
+${emailData.body}`;
+
+  try {
+    const res = await callClaude(system, user);
+    let parsed;
+    try {
+      parsed = JSON.parse(res.replace(/```json|```/g, '').trim());
+    } catch {
+      parsed = { tone: 'professional', intent: 'communication', urgency: 'medium', strategy: '', reply: res };
+    }
+
+    // Analysis chips
+    document.getElementById('analysisChips').innerHTML = `
+      <span class="chip tone">Tone: ${parsed.tone}</span>
+      <span class="chip intent">Intent: ${parsed.intent}</span>
+      <span class="chip urgency ${parsed.urgency==='high'?'hi':''}">Urgency: ${parsed.urgency}</span>
+    `;
+    document.getElementById('analysisSection').style.display = 'block';
+
+    if (parsed.strategy) {
+      document.getElementById('strategyText').textContent = parsed.strategy;
+      document.getElementById('strategySection').style.display = 'block';
+    }
+
+    replyText = parsed.reply || '';
+    outputEl.innerHTML = '';
+    outputEl.className = 'output-box';
+    await streamText(outputEl, replyText);
+    document.getElementById('replyActions').style.display = 'flex';
+
+  } catch(err) {
+    outputEl.innerHTML = `<span class="error">Error: ${err.message}</span>`;
+  }
+
+  btn.disabled = false; btn.textContent = '⚡ Generate Reply';
+}
+
+// ─── GENERATE TASK EMAIL ─────────────────────
+async function generateTaskEmail() {
+  if (!selectedTaskText) { showToast('Select a task first'); return; }
+
+  const btn = document.getElementById('genTaskBtn');
+  btn.disabled = true; btn.textContent = '⚡ Drafting...';
+
+  const outputEl = document.getElementById('taskOutput');
+  outputEl.className = 'output-box';
+  outputEl.innerHTML = shimmerHTML();
+  document.getElementById('taskActions').style.display = 'none';
+
+  const context = document.getElementById('taskContext').value;
+  const actionMap = {
+    email: 'draft a professional, specific email',
+    followup: 'draft a follow-up that re-engages without being pushy',
+    intro: 'draft a warm, confident introduction email',
+    plan: 'create a numbered action plan with specific steps and owners'
+  };
+
+  const system = `You are an expert sales communication strategist. The user works in sales at Exodigo, a subsurface utility mapping company. Key clients include MTA, STV, and transit agencies in NYC metro.
+
+Task: ${actionMap[selectedActionType] || 'draft a professional email'}.
+
+For emails: write complete email body only. No subject line label. Specific, professional, action-oriented.
+For action plans: numbered steps with clear owners.
+
+Output ONLY the content. No preamble, no explanation.`;
+
+  const user = `Task: ${selectedTaskText}
+Context: ${context || 'none'}`;
+
+  try {
+    const res = await callClaude(system, user);
+    taskOutputText = res;
+    outputEl.innerHTML = '';
+    outputEl.className = 'output-box';
+    await streamText(outputEl, taskOutputText);
+    document.getElementById('taskActions').style.display = 'flex';
+
+    // Mark task done
+    const t = tasks.find(x => x.text === selectedTaskText);
+    if (t) { t.done = true; renderTasks(); }
+
+  } catch(err) {
+    outputEl.innerHTML = `<span class="error">Error: ${err.message}</span>`;
+  }
+
+  btn.disabled = false; btn.textContent = '⚡ Draft Email';
+}
+
+// ─── INSERT INTO OUTLOOK ──────────────────────
+function insertReply() {
+  if (!replyText) return;
+  try {
+    const item = Office.context.mailbox.item;
+    if (item && item.body) {
+      item.body.setAsync(replyText, { coercionType: Office.CoercionType.Text }, function(result) {
+        if (result.status === Office.AsyncResultStatus.Succeeded) {
+          showToast('✓ Reply inserted into Outlook!');
+        } else {
+          // Fallback: open reply window
+          Office.context.mailbox.item.displayReplyAllForm(replyText);
+          showToast('✓ Reply window opened');
+        }
+      });
+    } else {
+      // Read mode: open reply form
+      Office.context.mailbox.item.displayReplyAllForm({ htmlBody: replyText.replace(/\n/g, '<br>') });
+      showToast('✓ Reply form opened');
+    }
+  } catch(e) {
+    copyToClip(replyText);
+    showToast('Copied — paste into reply window');
+  }
+}
+
+function insertTaskOutput() {
+  if (!taskOutputText) return;
+  try {
+    Office.context.mailbox.item.body.setAsync(taskOutputText, { coercionType: Office.CoercionType.Text }, function() {
+      showToast('✓ Inserted into compose window');
+    });
+  } catch(e) {
+    copyToClip(taskOutputText);
+    showToast('Copied — paste into compose window');
+  }
+}
+
+// ─── COPY ────────────────────────────────────
+function copyOutput(which) {
+  const text = which === 'reply' ? replyText : taskOutputText;
+  copyToClip(text);
+  showToast('✓ Copied to clipboard');
+}
+
+function copyToClip(text) {
+  try { navigator.clipboard.writeText(text); } catch(e) {
+    const el = document.createElement('textarea');
+    el.value = text; document.body.appendChild(el);
+    el.select(); document.execCommand('copy'); document.body.removeChild(el);
+  }
+}
+
+// ─── CLAUDE API CALL ─────────────────────────
+async function callClaude(system, userMsg) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system,
+      messages: [{ role: 'user', content: userMsg }]
+    })
+  });
+  if (!res.ok) throw new Error(`API error ${res.status}`);
+  const data = await res.json();
+  return data.content?.map(i => i.text || '').join('') || '';
+}
+
+// ─── STREAM TEXT ─────────────────────────────
+async function streamText(el, text) {
+  el.textContent = '';
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor';
+  el.appendChild(cursor);
+  let built = '';
+  for (let i = 0; i < text.length; i++) {
+    built += text[i];
+    el.firstChild.nodeValue !== null
+      ? (el.firstChild.nodeValue = built)
+      : el.insertBefore(document.createTextNode(built), cursor);
+    if (i % 4 === 0) await new Promise(r => setTimeout(r, 6));
+  }
+  cursor.remove();
+  el.textContent = text;
+}
+
+function shimmerHTML() {
+  return `<div class="shimmer" style="width:85%"></div>
+          <div class="shimmer" style="width:65%"></div>
+          <div class="shimmer" style="width:90%"></div>
+          <div class="shimmer" style="width:72%"></div>`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg || '✓';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
